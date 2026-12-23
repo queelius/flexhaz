@@ -52,7 +52,7 @@ left-censored observations, using a function-based likelihood interface.
 - **Built-in distributions**: Exponential, Weibull, Gompertz, Log-logistic with optimized implementations
 - **Complete distribution interface**: hazard, survival, CDF, PDF, quantiles, sampling
 - **Likelihood model support**: Log-likelihood, score, Hessian for MLE
-- **Custom derivatives**: Supply analytical score and Hessian functions, or let the package fall back to numerical differentiation via numDeriv
+- **Custom derivatives**: Supply analytical score and Hessian functions, or let the package fall back to numerical differentiation
 - **Model diagnostics**: Residuals (Cox-Snell, Martingale) and Q-Q plots
 - **Censoring support**: Handle exact, right-censored, and left-censored survival data
 - **Ecosystem integration**: Works with `algebraic.dist`, `likelihood.model`, `algebraic.mle`

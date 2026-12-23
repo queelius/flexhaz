@@ -62,9 +62,10 @@ B10 <- Q(0.10)  # 10\% failure quantile
 
 # Fit to test data with right-censoring
 set.seed(123)
+lifetime <- rweibull(100, shape = 2.5, scale = 50000)
 test_data <- data.frame(
-  t = pmin(rweibull(100, shape = 2.5, scale = 50000), 30000),
-  delta = as.integer(rweibull(100, shape = 2.5, scale = 50000) <= 30000)
+  t = pmin(lifetime, 30000),
+  delta = as.integer(lifetime <= 30000)
 )
 solver <- fit(dfr_weibull())
 result <- solver(test_data, par = c(2, 40000))

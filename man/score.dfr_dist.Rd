@@ -17,5 +17,6 @@ A function that computes the score vector
 \description{
 Returns a function that computes the score (gradient of log-likelihood)
 with respect to parameters. Uses user-provided score function if available,
-otherwise falls back to numerical differentiation via numDeriv::grad.
+otherwise falls back to numerical differentiation via numDeriv::grad, with
+steps relative to the size of each parameter.
 }

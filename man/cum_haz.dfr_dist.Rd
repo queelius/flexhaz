@@ -24,6 +24,12 @@ Method for obtaining the cumulative hazard function of a \code{dfr_dist} object.
 }
 \details{
 If the \code{dfr_dist} object has an analytical \code{cum_haz_rate} function, that is
-used directly for fast, exact computation. Otherwise, numerical integration
-of the hazard function is performed.
+used directly for fast, exact computation. Otherwise, the hazard function is
+integrated numerically, piece by piece between powers of 4 and the requested
+times. \code{H(0)} is 0, and \code{H(t)} is \code{Inf} once the hazard overflows.
+
+Numerical integration looks at the hazard at a limited number of points. It
+can miss a spike that is very narrow compared with the time at which it
+occurs, and then the survival function is too high after the spike. Supply
+\code{cum_haz_rate} to \code{\link[=dfr_dist]{dfr_dist()}} for such a hazard.
 }

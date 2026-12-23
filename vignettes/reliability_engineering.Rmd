@@ -72,7 +72,7 @@ head(capacitor_data)
 
 Compare exponential (constant failure rate) vs Weibull (allows increasing/decreasing):
 
-```{r, warning=FALSE}
+```{r}
 # Prepare data in flexhaz format
 df <- data.frame(t = capacitor_data$hours, delta = capacitor_data$failed)
 
@@ -145,6 +145,7 @@ B90 <- Q(0.90)   # 90% failure quantile
 cat("B10 life:", round(B10, 1), "hours\n")
 cat("B50 life:", round(B50, 1), "hours\n")
 cat("B90 life:", round(B90, 1), "hours\n")
+cat("MTTF:", round(mean(weib_fit), 1), "hours\n")
 ```
 
 ### Visual Representation
@@ -287,7 +288,8 @@ Key reliability metrics you can compute with `flexhaz`:
 |--------|----------|---------|
 | Reliability R(t) | `surv()` | Probability of survival to time t |
 | Hazard h(t) | `hazard()` | Instantaneous failure rate |
-| MTTF | `inv_cdf()(0.632)` | Mean time to failure (for Weibull ≈ scale) |
+| MTTF | `mean()` | Mean time to failure |
+| Characteristic life | `inv_cdf()(0.632)` | Time by which 63.2% have failed (for Weibull, the scale) |
 | B-life | `inv_cdf()` | Time for given failure fraction |
 | Failure rate | `1 - surv()(t)` | Cumulative failure proportion |
 

@@ -17,5 +17,6 @@ A function that computes the Hessian matrix
 \description{
 Returns a function that computes the Hessian matrix of the log-likelihood.
 Uses user-provided Hessian function if available, otherwise falls back to
-numerical differentiation via numDeriv::hessian.
+\code{\link[algebraic.mle:numerical_fim]{algebraic.mle::numerical_fim()}}, whose steps suit the scale of each
+parameter.
 }

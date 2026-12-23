@@ -206,6 +206,22 @@ test_that("qqplot_residuals handles censored data", {
     expect_equal(length(result), 50)
 })
 
+test_that("the Q-Q plot follows the diagonal for the true model under censoring", {
+    set.seed(1)
+    lifetime <- rexp(2000, rate = 0.5)
+    censoring <- rexp(2000, rate = 1)
+    df <- data.frame(t = pmin(lifetime, censoring),
+                     delta = as.integer(lifetime <= censoring))
+    points <- NULL
+    local_mocked_bindings(
+        qqplot = function(x, y, ...) points <<- list(x = x, y = y),
+        abline = function(...) NULL
+    )
+    qqplot_residuals(dfr_exponential(lambda = 0.5), df)
+    slope <- coef(lm(points$y ~ points$x))[[2]]
+    expect_equal(slope, 1, tolerance = 0.1)
+})
+
 test_that("residuals works with Weibull distribution", {
     weib_dist <- dfr_weibull(shape = 2, scale = 5)
     df <- data.frame(t = c(1, 3, 5, 7, 10), delta = c(1, 1, 0, 1, 0))

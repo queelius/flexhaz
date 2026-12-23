@@ -378,6 +378,11 @@ h(2, x = 0)  # Baseline
 h(2, x = 1)  # Higher risk group
 ```
 
+The likelihood functions and `fit()` take one value of `x` for the whole data
+set. They stop with an error if `x` has one value per row, so this is not a
+regression model. For covariates that differ between units, use
+[`flexsurv`](https://CRAN.R-project.org/package=flexsurv).
+
 ## Integration with algebraic.dist
 
 The `dfr_dist` class inherits from

@@ -1,3 +1,44 @@
+# flexhaz (development version)
+
+This version corrects several results that were wrong without an error or a
+warning. Please read the list and recompute where it applies.
+
+* `fit()` could return its starting values, or stop short of the maximum, and
+  report `converged = TRUE` when a parameter was large, such as a Weibull scale
+  in hours or seconds. It now gives the same fit in every unit of time, checks
+  how far the result is from the maximum, and warns when it did not get there.
+  Recompute any fit with a parameter above about 100. The capacitor example in
+  the reliability vignette was affected: its B10 life is 207 hours, not 183.
+* For a hazard without analytical derivatives, the numerical score and Hessian
+  failed for parameters below about 1e-5, so `fit()` returned its starting value
+  without standard errors.
+* A unit censored at time 0 stopped the fit at its starting values for
+  `dfr_weibull()` and `dfr_loglogistic()`. Recompute fits to data with a time
+  of 0.
+* `surv()` and `cdf()` returned only the first value for a vector of times.
+* `inv_cdf()` and `sampler()` were wrong for distributions on a short time
+  scale: with a rate of 1e5, half of the samples were exactly 0. They also failed
+  for hazards that are infinite at 0 or grow exponentially, unless
+  `cum_haz_rate` was supplied. Recompute quantiles and simulations with a time
+  scale below about 0.01.
+* The likelihood was wrong when a hazard was given a covariate with one value
+  per row. This was never supported, and is now an error. The description no
+  longer suggests it. A covariate value shared by all rows still works.
+* A narrow spike in a hazard without `cum_haz_rate` could be missed at later
+  times, so that survival went back up. The hazard is now integrated in more
+  pieces. Extremely narrow spikes still need `cum_haz_rate`, as `cum_haz()` now
+  explains.
+* `qqplot_residuals()` showed a poor fit for a correct model when data were
+  right-censored, because it ignored the censored units. It now takes them into
+  account.
+* New `mean()` and `vcov()` methods. `mean()` stopped with an error for every
+  `flexhaz` distribution.
+* `hazard()` ignored its documented `log` argument, and `density()` was `NaN` far
+  in the tail of a Gompertz distribution.
+* The `dfr_weibull()` example drew times and censoring indicators from different
+  samples. The reliability vignette described the 63.2% quantile as the mean time
+  to failure.
+
 # flexhaz 0.5.3
 
 * Likelihood, score, Hessian, and fitting methods now reject missing or invalid

@@ -16,7 +16,10 @@ A function that computes the log-likelihood. It accepts:
 - \code{df}: A data frame with observation times and censoring indicators
 (delta: 1 = exact, 0 = right-censored, -1 = left-censored)
 - \code{par}: The parameters of the distribution
-- \code{...}: Additional arguments passed to internal functions
+- \code{...}: Additional arguments passed to the hazard. They are shared
+by every row of \code{df}, so a covariate must be a single value.
+Covariates that differ between rows are not supported, and stop
+with an error.
 }
 \description{
 Returns a function that computes the log-likelihood of the data given

@@ -26,8 +26,16 @@ Exp(1) distribution. A good fit shows points along the diagonal.
 }
 \details{
 Cox-Snell residuals r_i = H(t_i) should follow an Exp(1) distribution
-if the model is correctly specified. Departure from the diagonal line
-in the Q-Q plot indicates model misspecification:
+if the model is correctly specified. When some units are right-censored, the
+residuals of the failures alone do not, because long lifetimes are the ones
+that are censored. The horizontal position of each failure is then the
+Nelson-Aalen cumulative hazard of all the residuals, which equals the
+expected Exp(1) quantile and takes the censored units into account.
+Left-censored units are left out, so with many of them the plot is only a
+rough guide.
+
+Departure from the diagonal line in the Q-Q plot indicates model
+misspecification:
 
 \itemize{
 \item Points above the line: observations failed earlier than expected

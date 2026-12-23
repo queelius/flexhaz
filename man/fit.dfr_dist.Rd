@@ -37,6 +37,14 @@ The solver returns a \code{fisher_mle} object (from likelihood.model) containing
 }
 
 Use methods like \code{coef()}, \code{vcov()}, \code{confint()}, \code{summary()} on the result.
+
+Each parameter is scaled by the size of its starting value, so a fit does not
+depend on the unit of time. The solver then checks how far the solution is
+from the maximum, as the length of the Newton step in standard errors. If it
+is more than 0.01, the search continues from there. The search also continues
+if \code{optim} ran out of iterations, unless \code{control} sets \code{maxit}. If the result
+is still more than 0.1 standard errors from the maximum, \code{converged} is
+\code{FALSE} and a warning is given. \code{SANN} results are not checked.
 }
 \examples{
 \donttest{

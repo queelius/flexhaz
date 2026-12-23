@@ -48,3 +48,33 @@ get_observations <- function(df, ob_col = "t", delta_col = "delta") {
     }
     list(t = t, delta = get_delta(df, delta_col))
 }
+
+# Hazard or cumulative hazard at each observation time. Observations are
+# evaluated one at a time because a user-supplied hazard need not be vectorized.
+# A covariate with one value per row would give several hazards for each time,
+# and adding those up would be a wrong likelihood.
+at_each_time <- function(t, f, par, ...) {
+    vapply(t, function(ti) {
+        value <- f(ti, par, ...)
+        if (length(value) != 1L) {
+            stop("the hazard returned ", length(value), " values for one ",
+                 "time. An additional argument such as a covariate must be a ",
+                 "single value shared by every row; covariates that differ ",
+                 "between rows are not supported", call. = FALSE)
+        }
+        as.numeric(value)
+    }, numeric(1L))
+}
+
+# Magnitude of each parameter, for steps and scales relative to its size.
+parameter_size <- function(par) {
+    size <- abs(as.numeric(par))
+    size[size == 0 | !is.finite(size)] <- 1
+    size
+}
+
+# Terms such as t^k * log(t) tend to 0 as t goes to 0, but evaluate to NaN there.
+zero_at_zero <- function(t, value) {
+    value[t == 0] <- 0
+    value
+}
