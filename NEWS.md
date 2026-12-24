@@ -1,7 +1,8 @@
-# flexhaz (development version)
+# flexhaz 0.6.0
 
 This version corrects several results that were wrong without an error or a
-warning. Please read the list and recompute where it applies.
+warning. Please read the list and recompute where it applies. It requires
+`algebraic.dist` 1.1.0, `algebraic.mle` 2.1.0 and `likelihood.model` 1.1.0.
 
 * `fit()` could return its starting values, or stop short of the maximum, and
   report `converged = TRUE` when a parameter was large, such as a Weibull scale
@@ -9,6 +10,13 @@ warning. Please read the list and recompute where it applies.
   how far the result is from the maximum, and warns when it did not get there.
   Recompute any fit with a parameter above about 100. The capacitor example in
   the reliability vignette was affected: its B10 life is 207 hours, not 183.
+* `fit()` also reported `converged = TRUE` when the Hessian at the solution was not
+  finite, even if it had not moved from its starting value. It now reports
+  `FALSE` with a warning, because the distance to the maximum is unknown.
+* `fit()` ignored `lower` and `upper`, even with `method = "L-BFGS-B"`, and
+  returned the unbounded estimate. It now takes both, and a bound at the edge of
+  the parameter space, such as `lower = 0` for a rate, works. Recompute fits where
+  a bound matters.
 * For a hazard without analytical derivatives, the numerical score and Hessian
   failed for parameters below about 1e-5, so `fit()` returned its starting value
   without standard errors.
@@ -32,7 +40,8 @@ warning. Please read the list and recompute where it applies.
   right-censored, because it ignored the censored units. It now takes them into
   account.
 * New `mean()` and `vcov()` methods. `mean()` stopped with an error for every
-  `flexhaz` distribution.
+  `flexhaz` distribution. Both stop with a clear error when the moment is
+  infinite, as for the variance of `dfr_loglogistic()` with `beta <= 2`.
 * `hazard()` ignored its documented `log` argument, and `density()` was `NaN` far
   in the tail of a Gompertz distribution.
 * The `dfr_weibull()` example drew times and censoring indicators from different

@@ -20,6 +20,9 @@ A solver function that accepts:
 \item \code{method}: Optimization method (default "BFGS")
 \item \code{control}: Control parameters for optim()
 \item \code{...}: Additional arguments passed to likelihood functions
+\item \code{lower}, \code{upper}: Bounds on the parameters, one for each or a single value
+for all. Only \code{"L-BFGS-B"} can use bounds, so it replaces any other method
+when a bound is given, with a warning if you chose that other method
 }
 }
 \description{
@@ -44,7 +47,16 @@ from the maximum, as the length of the Newton step in standard errors. If it
 is more than 0.01, the search continues from there. The search also continues
 if \code{optim} ran out of iterations, unless \code{control} sets \code{maxit}. If the result
 is still more than 0.1 standard errors from the maximum, \code{converged} is
-\code{FALSE} and a warning is given. \code{SANN} results are not checked.
+\code{FALSE} and a warning is given. The same happens if the score or the Hessian at
+the solution is not finite, because the distance is then unknown.
+
+For \code{SANN}, and where the information matrix is not positive definite,
+\code{converged} is what \code{optim} reported. It then does not show that the solution
+is a maximum.
+
+Parameters held at a bound are left out of the distance, so \code{converged} then
+refers to the maximum within the bounds. The usual standard errors and
+confidence intervals do not apply to a fit with a parameter at a bound.
 }
 \examples{
 \donttest{

@@ -75,11 +75,12 @@ dfr_exponential <- function(lambda = NULL) {
         },
         score_fn = function(df, par, ob_col = "t", delta_col = "delta", ...) {
             delta <- get_delta(df, delta_col)
-            c(sum(delta == 1) / par[[1]] - sum(df[[ob_col]]))
+            c(events_over(sum(delta == 1), par[[1]]) - sum(df[[ob_col]]))
         },
         hess_fn = function(df, par, ob_col = "t", delta_col = "delta", ...) {
             delta <- get_delta(df, delta_col)
-            matrix(-sum(delta == 1) / par[[1]]^2, nrow = 1, ncol = 1)
+            matrix(-events_over(sum(delta == 1), par[[1]]^2),
+                   nrow = 1, ncol = 1)
         },
         par = lambda
     )
@@ -278,7 +279,7 @@ dfr_gompertz <- function(a = NULL, b = NULL) {
             exp_bt <- exp(b * t)
             n_events <- sum(delta == 1)
 
-            da <- n_events / a - (1 / b) * sum(exp_bt - 1)
+            da <- events_over(n_events, a) - (1 / b) * sum(exp_bt - 1)
             db <- sum(delta * t) + (a / b^2) * sum(exp_bt - 1) -
                 (a / b) * sum(t * exp_bt)
 

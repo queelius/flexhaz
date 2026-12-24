@@ -27,7 +27,7 @@ Always run `devtools::document()` after modifying roxygen2 comments. NAMESPACE i
 
 **Required (Imports):**
 - `stats`, `numDeriv` - numerical methods
-- `algebraic.mle` - `numerical_fim()` for the numerical Hessian
+- `algebraic.mle` (>= 2.1.0) - `numerical_fim()` for the numerical Hessian
 - `algebraic.dist` - distribution interface generics
 - `likelihood.model` - likelihood model interface
 - `generics` - generic function infrastructure
@@ -94,7 +94,7 @@ This enables flexible parameter handling and late binding of parameters (useful 
 | `cdf()` | F(t, par, ...) | 1 - S(t) |
 | `density()` | f(t, par, ...) | h(t) × S(t) |
 | `inv_cdf()` | t given F(t) | Solves H(t) = -log(1 - p) on log time |
-| `mean()`, `vcov()` | Moments | Integrals of S(t) between quantiles |
+| `mean()`, `vcov()` | Moments | Integrals of S(t) between quantiles; an error if infinite |
 | `sampler()` | Generates samples | Inverse CDF sampling |
 | `params()` | Stored parameters | `x$par`; takes no override |
 
@@ -158,7 +158,12 @@ Log-likelihood contributions:
   spike can still be missed, so supply `cum_haz_rate` for such hazards
 
 **Fitting** scales each parameter by its starting value, measures the distance to
-the maximum in standard errors, and restarts or warns if it stopped short.
+the maximum in standard errors, and restarts or warns if it stopped short. A score
+or Hessian that is not finite means `converged = FALSE`, as in `likelihood.model`.
+`lower` and `upper` switch the method to L-BFGS-B.
+
+**Infinite moments** are detected in `tail_index()` from the slope of H(t) against
+log(t) far in the tail, because `integrate()` misses some divergent integrals.
 
 **Covariates** passed through `...` are shared by all rows. The likelihood stops
 if the hazard returns more than one value for one time.

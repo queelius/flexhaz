@@ -246,16 +246,30 @@ sup.dfr_dist <- function(x, ...) {
 #' @param par The parameters of the distribution. If `NULL`, the parameters of
 #'   the object are used.
 #' @param ... Additional arguments to pass into the `rate` function.
-#' @return A number. An integral that diverges, such as the mean of
-#'   `dfr_loglogistic()` with `beta <= 1`, stops with an error.
+#' @return A number. If the moment is infinite, the function stops with an
+#'   error. This happens when the survival function falls too slowly: the mean of
+#'   `dfr_loglogistic()` is infinite for `beta <= 1`, and its variance for
+#'   `beta <= 2`. It also happens when the cumulative hazard levels off, so that
+#'   some units never fail.
+#' @details
+#' Whether a moment is infinite is judged from how fast the survival function
+#' falls at very large times, up to `1e100` times the 99.9% quantile. Survival
+#' below 1e-100 is treated as 0. For some very heavy tails the moment is finite but
+#' the integral cannot be computed, and that is an error too.
+#'
+#' A `cum_haz_rate` written as `-log(1 - cdf)` is lost to rounding once survival is
+#' below about 1e-13, so the finite moment of a heavy tail may be reported as
+#' infinite. Use a form that stays accurate, such as
+#' `-plnorm(t, mu, sigma, lower.tail = FALSE, log.p = TRUE)`.
 #' @examples
 #' mean(dfr_exponential(2))  # 1/2
 #' vcov(dfr_exponential(2))  # 1/4
 #' @export
 mean.dfr_dist <- function(x, par = NULL, ...) {
     par <- require_params(par, x$par)
+    require_finite_moment(x, 1, par, ...)
     S <- surv(x)
-    integrate_between_quantiles(x, function(t) S(t, par, ...), 0, Inf, par, ...)
+    moment_integral(x, 1, function(t) S(t, par, ...), 0, Inf, par, ...)
 }
 
 #' @rdname mean.dfr_dist
@@ -263,28 +277,104 @@ mean.dfr_dist <- function(x, par = NULL, ...) {
 #' @export
 vcov.dfr_dist <- function(object, par = NULL, ...) {
     par <- require_params(par, object$par)
+    require_finite_moment(object, 2, par, ...)
     S <- surv(object)
     mu <- mean(object, par, ...)
-    below <- integrate_between_quantiles(
-        object, function(t) 2 * (mu - t) * (1 - S(t, par, ...)), 0, mu,
+    below <- moment_integral(
+        object, 2, function(t) 2 * (mu - t) * (1 - S(t, par, ...)), 0, mu,
         par, ...)
-    above <- integrate_between_quantiles(
-        object, function(t) 2 * (t - mu) * S(t, par, ...), mu, Inf, par, ...)
+    above <- moment_integral(
+        object, 2, function(t) 2 * (t - mu) * S(t, par, ...), mu, Inf, par, ...)
     below + above
 }
 
-# Integral of f from `from` to `to`, in pieces that end at quantiles of x and
-# are measured in units of its 99.9% quantile. integrate() alone looks for mass
-# near 1 and returns 0 for a distribution on another scale.
-integrate_between_quantiles <- function(x, f, from, to, par, ...) {
+# Integral of f from `from` to `to`, in pieces that end at quantiles of x.
+# integrate() alone looks for mass near 1 and returns 0 for a distribution on
+# another scale. The result has the unit of time to the power `order`. It is
+# computed in units of the spread of x, where no mean or variance is much smaller
+# than 0.001, so the absolute tolerance is negligible in every unit of time.
+moment_integral <- function(x, order, f, from, to, par, ...) {
     q <- inv_cdf(x)(c(0.05, 0.5, 0.95, 0.999), par, ...)
-    unit <- q[length(q)]
-    breaks <- c(from, q[q > from & q < to], to) / unit
+    spread <- diff(range(q))
+    breaks <- c(from, q[q > from & q < to], to) / spread
     pieces <- vapply(seq_along(breaks)[-1L], function(i) {
-        integrate(function(u) f(u * unit), breaks[i - 1L], breaks[i],
-                  subdivisions = 1000L, rel.tol = 1e-6)$value
+        integrate(function(u) f(u * spread) / spread^(order - 1),
+                  breaks[i - 1L], breaks[i], subdivisions = 1000L,
+                  rel.tol = 1e-6, abs.tol = 1e-9)$value
     }, numeric(1L))
-    sum(pieces) * unit
+    sum(pieces) * spread^order
+}
+
+# Stop unless the moment of this order is finite. integrate() does not notice
+# every integral that diverges.
+require_finite_moment <- function(x, order, par, ...) {
+    H <- cum_haz(x)
+    unit <- inv_cdf(x)(0.999, par, ...)
+    index <- if (is.finite(unit)) {
+        tail_index(function(t) H(t, par, ...), unit)
+    } else {
+        0
+    }
+    # Survival that falls like t^-index has moments of lower order only.
+    if (index <= order + 1e-6) {
+        stop("the ", c("mean", "variance")[order], " of this distribution is ",
+             "infinite: its survival function falls too slowly, or some units ",
+             "never fail", call. = FALSE)
+    }
+}
+
+# The power a for which survival falls like t^-a at very large times, or Inf if
+# it falls faster than any power that matters here. This is the slope of the
+# cumulative hazard H against log(t).
+tail_index <- function(H, unit) {
+    t <- unit * 10^c(seq(2, 20, by = 2), seq(28, 100, by = 8))
+    H_at <- function(t) {
+        tryCatch(suppressWarnings(as.numeric(H(t))), error = function(e) NULL)
+    }
+    haz <- H_at(t)
+    if (is.null(haz)) {
+        # Some hazards cannot be integrated this far. Go as far as possible, with
+        # all the times in one call, because a far time alone can miss a hazard
+        # near 0.
+        works <- 0L
+        fails <- length(t)
+        while (fails - works > 1L) {
+            half <- (works + fails) %/% 2L
+            attempt <- H_at(t[seq_len(half)])
+            if (is.null(attempt)) {
+                fails <- half
+            } else {
+                works <- half
+                haz <- attempt
+            }
+        }
+        t <- t[seq_len(works)]
+    }
+    if (length(t) < 2L || length(haz) != length(t)) return(Inf)
+    previous <- c(0, haz[-length(haz)])
+    valid <- cumprod(!is.na(haz) & haz >= (1 - 1e-9) * previous) == 1
+    # Beyond H = 230 survival is below 1e-100. Much further out, a rate computed
+    # as density / survival drops to 0 by underflow, as if no unit failed there.
+    usable <- which(valid & haz < 230)
+    beyond <- which(valid & haz >= 230)
+    # A cumulative hazard written as -log(1 - cdf) loses its accuracy near
+    # H = 30 and jumps to Inf near 37.
+    rounded <- length(beyond) > 0L && haz[beyond[1L]] == Inf &&
+        all(haz[usable] < 39)
+    if (rounded) usable <- usable[haz[usable] < 30]
+    if (length(usable) < 2L) return(Inf)
+    last <- usable[length(usable)]
+    before <- usable[length(usable) - 1L]
+    slope <- (haz[last] - haz[before]) / log(t[last] / t[before])
+    # The hazard can still rise after the last usable time, as when a small
+    # constant hazard takes over. The next time then gives a lower bound.
+    jump <- if (length(beyond) > 0L) {
+        reached <- min(haz[beyond[1L]], if (rounded) 36 else 700)
+        (reached - haz[last]) / log(t[beyond[1L]] / t[last])
+    } else {
+        -Inf
+    }
+    max(slope, jump)
 }
 
 #' Method for obtaining the cumulative hazard function of a `dfr_dist` object.
@@ -503,6 +593,13 @@ score.dfr_dist <- function(model, ...) {
         # numDeriv takes fixed steps when a parameter is below about 1e-5, so
         # differentiate with respect to each parameter relative to its size.
         size <- parameter_size(par)
+        if (any(par == 0)) {
+            # A parameter at 0 has no size, so use about one standard error.
+            information <- algebraic.mle::numerical_fim(
+                function(p) ll_fn(df, par = p, ...), par)
+            unit <- if (is.null(information)) 1 else 1 / sqrt(abs(diag(information)))
+            size <- ifelse(par == 0 & is.finite(unit), unit, size)
+        }
         numDeriv::grad(function(z) ll_fn(df, par = z * size, ...),
                        par / size) / size
     }
@@ -579,6 +676,9 @@ assumptions.dfr_dist <- function(model, ...) {
 #'   - `method`: Optimization method (default "BFGS")
 #'   - `control`: Control parameters for optim()
 #'   - `...`: Additional arguments passed to likelihood functions
+#'   - `lower`, `upper`: Bounds on the parameters, one for each or a single value
+#'     for all. Only `"L-BFGS-B"` can use bounds, so it replaces any other method
+#'     when a bound is given, with a warning if you chose that other method
 #'
 #' @details
 #' The solver returns a `fisher_mle` object (from likelihood.model) containing:
@@ -595,7 +695,16 @@ assumptions.dfr_dist <- function(model, ...) {
 #' is more than 0.01, the search continues from there. The search also continues
 #' if `optim` ran out of iterations, unless `control` sets `maxit`. If the result
 #' is still more than 0.1 standard errors from the maximum, `converged` is
-#' `FALSE` and a warning is given. `SANN` results are not checked.
+#' `FALSE` and a warning is given. The same happens if the score or the Hessian at
+#' the solution is not finite, because the distance is then unknown.
+#'
+#' For `SANN`, and where the information matrix is not positive definite,
+#' `converged` is what `optim` reported. It then does not show that the solution
+#' is a maximum.
+#'
+#' Parameters held at a bound are left out of the distance, so `converged` then
+#' refers to the maximum within the bounds. The usual standard errors and
+#' confidence intervals do not apply to a fit with a parameter at a bound.
 #'
 #' @examples
 #' \donttest{
@@ -627,10 +736,24 @@ fit.dfr_dist <- function(object, ...) {
 
     function(df, par = NULL,
              method = c("BFGS", "Nelder-Mead", "L-BFGS-B", "CG", "SANN"),
-             control = list(), ...) {
+             control = list(), ..., lower = -Inf, upper = Inf) {
         par <- require_params(par, params(object))
 
+        method_given <- !missing(method)
         method <- match.arg(method)
+        lower <- expand_bound(lower, length(par))
+        upper <- expand_bound(upper, length(par))
+        if (any(lower > upper)) {
+            stop("a lower bound is above its upper bound", call. = FALSE)
+        }
+        if (any(lower > -Inf, upper < Inf) && method != "L-BFGS-B") {
+            if (method_given) {
+                warning("only method \"L-BFGS-B\" can use bounds, so it ",
+                        "replaces \"", method, "\"", call. = FALSE)
+            }
+            method <- "L-BFGS-B"
+        }
+        par <- within_bounds(par, lower, upper)
         maxit_given <- !is.null(control$maxit)
         parscale <- control$parscale
         control <- modifyList(list(fnscale = -1), control)
@@ -639,8 +762,22 @@ fit.dfr_dist <- function(object, ...) {
         # An error at the starting value is reported to the user. Later trial
         # points may leave the parameter space, which only means "worse".
         start_value <- ll(df, par, ...)
+        # L-BFGS-B cannot go on from a value or a gradient that is not finite.
+        # A bound such as 0 for a rate is often tried, and gives both.
+        needs_finite <- method == "L-BFGS-B" && is.finite(start_value)
         trial <- function(p) {
-            tryCatch(suppressWarnings(ll(df, p, ...)), error = function(e) -Inf)
+            p <- within_bounds(p, lower, upper)
+            value <- tryCatch(suppressWarnings(ll(df, p, ...)),
+                              error = function(e) -Inf)
+            if (needs_finite && !is.finite(value)) {
+                value <- start_value - 1e6 * (1 + abs(start_value))
+            }
+            value
+        }
+        slope <- function(p) {
+            g <- s(df, within_bounds(p, lower, upper), ...)
+            if (needs_finite) g[!is.finite(g)] <- 0
+            g
         }
         # Subtracting `origin` keeps the relative tolerance of optim meaningful
         # when the log-likelihood itself is large.
@@ -648,14 +785,17 @@ fit.dfr_dist <- function(object, ...) {
             sol <- optim(
                 par = par,
                 fn = function(p) trial(p) - origin,
-                gr = if (method == "SANN") NULL else function(p) s(df, p, ...),
+                gr = if (method == "SANN") NULL else slope,
                 method = method,
+                lower = lower,
+                upper = upper,
                 control = c(control, list(parscale = parscale))
             )
+            sol$par <- within_bounds(sol$par, lower, upper)
             sol$value <- sol$value + origin
             c(list(optim = sol),
               distance_from_maximum(sol$par, s(df, sol$par, ...),
-                                    H(df, sol$par, ...)))
+                                    H(df, sol$par, ...), lower, upper))
         }
 
         if (is.null(parscale)) parscale <- parameter_size(par)
@@ -677,14 +817,17 @@ fit.dfr_dist <- function(object, ...) {
         }
 
         sol <- best$optim
-        converged <- if (method == "SANN" || !best$regular) {
-            sol$convergence == 0 && all(is.finite(best$score))
+        converged <- if (is.na(best$distance)) {
+            FALSE
+        } else if (method != "SANN" && best$regular) {
+            best$distance <= 0.1 && (sol$convergence == 0 || !maxit_given)
         } else {
-            isTRUE(best$distance <= 0.1) && (sol$convergence == 0 || !maxit_given)
+            sol$convergence == 0
         }
         if (!converged) {
-            warning("the fit did not reach the maximum of the likelihood; ",
-                    "try other starting values", call. = FALSE)
+            warning("the fit did not reach the maximum of the likelihood, or ",
+                    "this could not be checked; try other starting values",
+                    call. = FALSE)
         }
 
         likelihood.model::fisher_mle(
@@ -700,10 +843,12 @@ fit.dfr_dist <- function(object, ...) {
 }
 
 # How far a solution is from the maximum: the length of the Newton step in
-# standard errors. `unit` is about one standard error of each parameter.
-# `regular` is FALSE where the information matrix is not positive definite, for
-# example when only a combination of the parameters can be estimated.
-distance_from_maximum <- function(par, score, hessian) {
+# standard errors, leaving out parameters held at a bound. `unit` is about one
+# standard error of each parameter. `distance` is NA where the score or the
+# Hessian is not finite. `regular` is FALSE where the information matrix is not
+# positive definite, for example when only a combination of the parameters can be
+# estimated.
+distance_from_maximum <- function(par, score, hessian, lower, upper) {
     info <- -as.matrix(hessian)
     unit <- 1 / sqrt(abs(diag(info)))
     bad <- !is.finite(unit)
@@ -712,12 +857,15 @@ distance_from_maximum <- function(par, score, hessian) {
                 distance = NA_real_, regular = FALSE)
     slope <- score * unit
     scaled_info <- info * outer(unit, unit)
-    if (all(is.finite(scaled_info), is.finite(slope))) {
-        curvature <- eigen(scaled_info, symmetric = TRUE)
-        step <- crossprod(curvature$vectors, slope)^2 /
-            pmax(abs(curvature$values), 1e-6)
-        out$distance <- sqrt(sum(step))
-        out$regular <- all(curvature$values > 1e-6)
-    }
+    if (any(!is.finite(scaled_info), !is.finite(slope))) return(out)
+    held <- (par <= lower & slope < 0) | (par >= upper & slope > 0)
+    out$distance <- 0
+    out$regular <- TRUE
+    if (all(held)) return(out)
+    curvature <- eigen(scaled_info[!held, !held, drop = FALSE], symmetric = TRUE)
+    step <- crossprod(curvature$vectors, slope[!held])^2 /
+        pmax(abs(curvature$values), 1e-6)
+    out$distance <- sqrt(sum(step))
+    out$regular <- all(curvature$values > 1e-6)
     out
 }

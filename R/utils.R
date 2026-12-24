@@ -73,6 +73,33 @@ parameter_size <- function(par) {
     size
 }
 
+# One bound for each parameter.
+expand_bound <- function(bound, n) {
+    if (!is.numeric(bound) || anyNA(bound) || !length(bound) %in% c(1L, n)) {
+        stop("a bound must be a single number or one number for each parameter",
+             call. = FALSE)
+    }
+    rep_len(bound, n)
+}
+
+# Move parameters to the nearest point within the bounds. optim() divides the
+# bounds by the parameter scale, so a parameter at a bound can miss it by a
+# rounding error, and is put exactly on it here.
+within_bounds <- function(par, lower, upper) {
+    slack <- 1e-14 * abs(par)
+    at_lower <- which(par - lower <= slack)
+    at_upper <- which(upper - par <= slack)
+    par[at_lower] <- lower[at_lower]
+    par[at_upper] <- upper[at_upper]
+    par
+}
+
+# The part of a score or Hessian that n events contribute. Without events it is
+# 0, also where the rate x is 0.
+events_over <- function(n, x) {
+    if (n == 0) 0 else n / x
+}
+
 # Terms such as t^k * log(t) tend to 0 as t goes to 0, but evaluate to NaN there.
 zero_at_zero <- function(t, value) {
     value[t == 0] <- 0

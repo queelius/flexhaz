@@ -18,14 +18,28 @@ the object are used.}
 \item{...}{Additional arguments to pass into the \code{rate} function.}
 }
 \value{
-A number. An integral that diverges, such as the mean of
-\code{dfr_loglogistic()} with \code{beta <= 1}, stops with an error.
+A number. If the moment is infinite, the function stops with an
+error. This happens when the survival function falls too slowly: the mean of
+\code{dfr_loglogistic()} is infinite for \code{beta <= 1}, and its variance for
+\code{beta <= 2}. It also happens when the cumulative hazard levels off, so that
+some units never fail.
 }
 \description{
 The mean is the integral of the survival function, and the variance is an
 integral of the survival and distribution functions around the mean. Both are
 computed between quantiles, so their accuracy does not depend on the unit of
 time.
+}
+\details{
+Whether a moment is infinite is judged from how fast the survival function
+falls at very large times, up to \code{1e100} times the 99.9\% quantile. Survival
+below 1e-100 is treated as 0. For some very heavy tails the moment is finite but
+the integral cannot be computed, and that is an error too.
+
+A \code{cum_haz_rate} written as \code{-log(1 - cdf)} is lost to rounding once survival is
+below about 1e-13, so the finite moment of a heavy tail may be reported as
+infinite. Use a form that stays accurate, such as
+\code{-plnorm(t, mu, sigma, lower.tail = FALSE, log.p = TRUE)}.
 }
 \examples{
 mean(dfr_exponential(2))  # 1/2
