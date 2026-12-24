@@ -2,7 +2,9 @@
 
 Returns a function that computes the Hessian matrix of the
 log-likelihood. Uses user-provided Hessian function if available,
-otherwise falls back to numerical differentiation via numDeriv::hessian.
+otherwise falls back to
+[`algebraic.mle::numerical_fim()`](https://queelius.github.io/algebraic.mle/reference/numerical_fim.html),
+whose steps suit the scale of each parameter.
 
 ## Usage
 

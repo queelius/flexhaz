@@ -24,4 +24,12 @@ inv_cdf(x, ...)
 A function that computes the quantile of the distribution. It accepts
 `p`, the probability at which to compute the quantile, `par`, the
 parameters of the distribution, and `...`, any additional arguments to
-pass into the constructed cdf.
+pass into the constructed cdf. A probability of 0 gives 0, and a
+probability outside `[0, 1]` gives `NaN`. If the cumulative hazard
+levels off, so that some units never fail, quantiles that are never
+reached are `Inf`.
+
+## Details
+
+The quantile solves `H(t) = -log(1 - p)`. The search runs on the
+logarithm of time, so its accuracy does not depend on the unit of time.

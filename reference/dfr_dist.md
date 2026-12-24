@@ -66,9 +66,11 @@ dfr_dist(
   Signature: hess_fn(df, par, ob_col, delta_col, ...) returning a
   matrix. The ob_col and delta_col arguments indicate which columns in
   df contain observation times and event indicators. If NULL, falls back
-  to numerical Hessian via numDeriv::hessian. Analytical Hessian
-  functions that only handle delta in {0, 1} are automatically bypassed
-  when left-censored data (delta = -1) is present.
+  to a numerical Hessian via
+  [`algebraic.mle::numerical_fim()`](https://queelius.github.io/algebraic.mle/reference/numerical_fim.html).
+  Analytical Hessian functions that only handle delta in {0, 1} are
+  automatically bypassed when left-censored data (delta = -1) is
+  present.
 
 ## Value
 

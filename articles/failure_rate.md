@@ -72,8 +72,8 @@ print(exp_dist)
 #> {
 #>     rep(par[[1]], length(t))
 #> }
-#> <bytecode: 0x561994d4c1f8>
-#> <environment: 0x561994d509d8>
+#> <bytecode: 0x558aca380730>
+#> <environment: 0x558aca386850>
 #> It has a survival function given by:
 #>     S(t|rate) = exp(-H(t,...))
 #> where H(t,...) is the cumulative hazard function.
@@ -186,7 +186,7 @@ samples <- samp(1000)
 # Compare sample mean to theoretical mean (1/lambda = 2)
 c(sample_mean = mean(samples), theoretical = 1/0.5)
 #> sample_mean theoretical 
-#>     1.92733     2.00000
+#>    1.927329    2.000000
 ```
 
 ### Overriding parameters
@@ -368,10 +368,10 @@ result <- solver(df_weibull, par = c(1.5, 2.5), method = "BFGS")
 
 c(fitted_shape = coef(result)[1], true_shape = true_shape)
 #> fitted_shape   true_shape 
-#>      1.92518      2.00000
+#>     1.925176     2.000000
 c(fitted_scale = coef(result)[2], true_scale = true_scale)
 #> fitted_scale   true_scale 
-#>     2.788113     3.000000
+#>     2.788111     3.000000
 ```
 
 ## Custom Hazard Functions
@@ -447,6 +447,13 @@ h(2, x = 1)  # Higher risk group
 #> 0.732765
 ```
 
+The likelihood functions and
+[`fit()`](https://generics.r-lib.org/reference/fit.html) take one value
+of `x` for the whole data set. They stop with an error if `x` has one
+value per row, so this is not a regression model. For covariates that
+differ between units, use
+[`flexsurv`](https://CRAN.R-project.org/package=flexsurv).
+
 ## Integration with algebraic.dist
 
 The `dfr_dist` class inherits from
@@ -511,8 +518,8 @@ individual observations that are poorly fit:
 
 mart_resid <- residuals(exp_final, test_df, type = "martingale")
 summary(mart_resid)
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#> -4.8856 -0.4127  0.3650  0.0000  0.7569  0.9998
+#>       Min.    1st Qu.     Median       Mean    3rd Qu.       Max. 
+#> -4.8855923 -0.4126654  0.3649665 -0.0000008  0.7568686  0.9998064
 
 # Large positive values: failed earlier than expected
 # Large negative values: survived longer than expected

@@ -13,7 +13,7 @@ The `flexhaz` package uses a simple 2-tier fallback for each:
 | Derivative | If provided | Otherwise |
 |----|----|----|
 | Score | `score_fn(df, par, ...)` | [`numDeriv`](https://CRAN.R-project.org/package=numDeriv)`::grad()` |
-| Hessian | `hess_fn(df, par, ...)` | [`numDeriv`](https://CRAN.R-project.org/package=numDeriv)`::hessian()` |
+| Hessian | `hess_fn(df, par, ...)` | [`algebraic.mle`](https://CRAN.R-project.org/package=algebraic.mle)`::numerical_fim()` |
 
 **You decide how to compute derivatives.** Hand-derive them, use an AD
 library, or let the package fall back to numerical methods. The package
@@ -91,15 +91,15 @@ H <- hess_loglik(weibull_minimal)
 test_par <- c(1.8, 2.8)
 
 cat("Log-likelihood:", ll(df, par = test_par), "\n")
-#> Log-likelihood: -179.2143
+#> Log-likelihood: -179.2142
 cat("Score (numerical):", s(df, par = test_par), "\n")
-#> Score (numerical): -10.49419 8.878177
+#> Score (numerical): -10.4947 8.878147
 cat("Hessian (numerical):\n")
 #> Hessian (numerical):
 print(round(H(df, par = test_par), 4))
 #>          [,1]     [,2]
-#> [1,] -73.4602  30.3417
-#> [2,]  30.3417 -50.2047
+#> [1,] -73.4609  30.3410
+#> [2,]  30.3410 -50.2047
 ```
 
 **Pros:** No math required beyond the hazard function.
@@ -186,7 +186,7 @@ print(round(H_full(df, par = test_par), 4))
 #> [2,]  30.3410 -50.2047
 ```
 
-## Approach 3: Provide Score Only, Let [numDeriv](https://CRAN.R-project.org/package=numDeriv) Handle the Hessian
+## Approach 3: Provide Score Only, Compute the Hessian Numerically
 
 If deriving the Hessian is tedious but the score is straightforward,
 provide just `score_fn`:
@@ -221,7 +221,7 @@ weibull_score_only <- dfr_dist(
 
         c(dk, dsigma)
     }
-    # No hess_fn -> numDeriv::hessian fallback
+    # No hess_fn -> numerical Hessian
 )
 
 H_mixed <- hess_loglik(weibull_score_only)
@@ -254,7 +254,7 @@ result <- solver(df, par = c(1.5, 2.5))
 cat("Fitted parameters:\n")
 #> Fitted parameters:
 print(coef(result))
-#> [1] 1.702321 2.963588
+#> [1] 1.702320 2.963592
 cat("\nTrue parameters: k =", true_k, ", sigma =", true_sigma, "\n")
 #> 
 #> True parameters: k = 2 , sigma = 3
@@ -263,8 +263,8 @@ cat("\n95% Confidence intervals:\n")
 #> 95% Confidence intervals:
 print(confint(result))
 #>          2.5%    97.5%
-#> [1,] 1.450448 1.954194
-#> [2,] 2.603077 3.324099
+#> [1,] 1.450447 1.954193
+#> [2,] 2.603080 3.324104
 ```
 
 ## Computing Standard Errors
@@ -298,8 +298,8 @@ cat("  SE(sigma) =", round(se[2], 4), "\n")
 |----|----|----|----|
 | Exponential | [`dfr_exponential()`](https://queelius.github.io/flexhaz/reference/dfr_exponential.md) | Analytical | Analytical |
 | Weibull | [`dfr_weibull()`](https://queelius.github.io/flexhaz/reference/dfr_weibull.md) | Analytical | Analytical |
-| Gompertz | [`dfr_gompertz()`](https://queelius.github.io/flexhaz/reference/dfr_gompertz.md) | Analytical | [numDeriv](https://CRAN.R-project.org/package=numDeriv) |
-| Log-logistic | [`dfr_loglogistic()`](https://queelius.github.io/flexhaz/reference/dfr_loglogistic.md) | Analytical | [numDeriv](https://CRAN.R-project.org/package=numDeriv) |
+| Gompertz | [`dfr_gompertz()`](https://queelius.github.io/flexhaz/reference/dfr_gompertz.md) | Analytical | Numerical |
+| Log-logistic | [`dfr_loglogistic()`](https://queelius.github.io/flexhaz/reference/dfr_loglogistic.md) | Analytical | Numerical |
 
 For Gompertz and log-logistic, you can supply your own `hess_fn` if
 needed.

@@ -88,9 +88,9 @@ weib_solver <- fit(dfr_weibull())
 weib_result <- weib_solver(df, par = c(2, 600))
 weib_params <- coef(weib_result)
 cat("Weibull shape:", round(weib_params[1], 3), "\n")
-#> Weibull shape: 1.823
+#> Weibull shape: 1.893
 cat("Weibull scale:", round(weib_params[2], 1), "\n")
-#> Weibull scale: 629.3
+#> Weibull scale: 680
 ```
 
 ### Model Selection
@@ -109,7 +109,7 @@ aic_weib <- -2 * ll_weib(df, weib_params) + 2 * 2  # 2 parameters
 cat("AIC (Exponential):", round(aic_exp, 2), "\n")
 #> AIC (Exponential): 646.84
 cat("AIC (Weibull):", round(aic_weib, 2), "\n")
-#> AIC (Weibull): 630.41
+#> AIC (Weibull): 629.5
 cat("Winner:", ifelse(aic_weib < aic_exp, "Weibull", "Exponential"), "\n")
 #> Winner: Weibull
 ```
@@ -157,11 +157,13 @@ B50 <- Q(0.50)   # Median
 B90 <- Q(0.90)   # 90% failure quantile
 
 cat("B10 life:", round(B10, 1), "hours\n")
-#> B10 life: 183.2 hours
+#> B10 life: 207.2 hours
 cat("B50 life:", round(B50, 1), "hours\n")
-#> B50 life: 514.7 hours
+#> B50 life: 560.3 hours
 cat("B90 life:", round(B90, 1), "hours\n")
-#> B90 life: 994.3 hours
+#> B90 life: 1056.4 hours
+cat("MTTF:", round(mean(weib_fit), 1), "hours\n")
+#> MTTF: 603.5 hours
 ```
 
 ### Visual Representation
@@ -209,11 +211,11 @@ failure_rate <- 1 - survival_at_warranty
 cat("Warranty period (equivalent hours):", round(field_warranty_equivalent, 1), "\n")
 #> Warranty period (equivalent hours): 876
 cat("Expected survival at warranty end:", round(survival_at_warranty * 100, 1), "%\n")
-#> Expected survival at warranty end: 16.1 %
+#> Expected survival at warranty end: 19.9 %
 cat("Expected failure rate:", round(failure_rate * 100, 2), "%\n")
-#> Expected failure rate: 83.92 %
+#> Expected failure rate: 80.12 %
 cat("Claims per 1000 units:", round(failure_rate * 1000, 1), "\n")
-#> Claims per 1000 units: 839.2
+#> Claims per 1000 units: 801.2
 ```
 
 ## Case Study 4: Maintenance Scheduling
@@ -331,7 +333,8 @@ Key reliability metrics you can compute with `flexhaz`:
 |----|----|----|
 | Reliability R(t) | [`surv()`](https://queelius.github.io/algebraic.dist/reference/surv.html) | Probability of survival to time t |
 | Hazard h(t) | [`hazard()`](https://queelius.github.io/algebraic.dist/reference/hazard.html) | Instantaneous failure rate |
-| MTTF | `inv_cdf()(0.632)` | Mean time to failure (for Weibull ≈ scale) |
+| MTTF | [`mean()`](https://rdrr.io/r/base/mean.html) | Mean time to failure |
+| Characteristic life | `inv_cdf()(0.632)` | Time by which 63.2% have failed (for Weibull, the scale) |
 | B-life | [`inv_cdf()`](https://queelius.github.io/algebraic.dist/reference/inv_cdf.html) | Time for given failure fraction |
 | Failure rate | `1 - surv()(t)` | Cumulative failure proportion |
 

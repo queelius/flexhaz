@@ -25,7 +25,10 @@ loglik(model, ...)
 A function that computes the log-likelihood. It accepts: - `df`: A data
 frame with observation times and censoring indicators (delta: 1 = exact,
 0 = right-censored, -1 = left-censored) - `par`: The parameters of the
-distribution - `...`: Additional arguments passed to internal functions
+distribution - `...`: Additional arguments passed to the hazard. They
+are shared by every row of `df`, so a covariate must be a single value.
+Covariates that differ between rows are not supported, and stop with an
+error.
 
 ## Details
 

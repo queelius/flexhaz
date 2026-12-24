@@ -53,19 +53,20 @@ MLE with censored data and residual diagnostics.
 # State of the Field
 
 Several R packages address parametric and semi-parametric survival
-modeling, but none accept a user-defined hazard function as the sole
-specification and derive the full distributional and inferential
-machinery.
+modeling. The closest is `flexsurv`, which also accepts a user-defined
+hazard function alone; `flexhaz` differs in what it returns, a
+distribution object that can be composed and reused.
 
 **Parametric frameworks.** The `survival` package \[@survival\] provides
 Kaplan-Meier estimation, Cox proportional hazards, and parametric
 accelerated failure time models, but does not support user-defined
-hazard functions. `flexsurv` \[@flexsurv\] allows user-defined
-distributions but requires the density or hazard together with its
-cumulative form, and focuses on regression modeling rather than
-standalone distribution objects with late-binding parameters. The `eha`
-package \[@eha\] supports proportional hazards and AFT models but is
-limited to built-in families.
+hazard functions. `flexsurv` \[@flexsurv\] fits user-defined
+distributions given by a density or by a hazard function alone, which it
+integrates numerically, and supports covariates that differ between
+units. It focuses on regression modeling rather than standalone
+distribution objects with late-binding parameters. The `eha` package
+\[@eha\] supports proportional hazards and AFT models but is limited to
+built-in families.
 
 **Non-parametric and spline methods.** `muhaz` \[@muhaz\] and `bshazard`
 \[@bshazard\] estimate hazard functions non-parametrically via kernel
@@ -95,10 +96,11 @@ an optional parameter vector `par`, and additional arguments. This
 closure-returning pattern separates the distribution specification from
 parameter values, enabling the same object to serve as both a
 parameterized distribution for simulation and a template for MLE.
-Because additional arguments propagate through `...` in every closure,
-the same architecture supports covariate-dependent hazards:
-`h(t, par, x, ...)` naturally yields covariate-conditional survival,
-density, and likelihood functions without special-case machinery.
+Because additional arguments propagate through `...` in every closure, a
+hazard may depend on a further argument: `h(t, par, x, ...)` yields
+survival and density functions conditional on `x`. The likelihood takes
+one value of `x` for all observations; covariates that differ between
+observations are not supported.
 
 The design follows a three-level optimization paradigm. At Level 1, the
 user supplies only the hazard function; cumulative hazard, score, and
@@ -109,11 +111,8 @@ yields production-quality MLE with fast, accurate derivatives. Built-in
 constructors for exponential, Weibull, Gompertz, and log-logistic
 distributions provide Level 3 implementations. When analytical
 derivatives handle only exact and right-censored observations, the
-package automatically falls back to
-[`numDeriv::grad`](https://rdrr.io/pkg/numDeriv/man/grad.html) and
-[`numDeriv::hessian`](https://rdrr.io/pkg/numDeriv/man/hessian.html)
-\[@numDeriv\] for left-censored data, ensuring correctness without user
-intervention.
+package automatically falls back to numerical derivatives \[@numDeriv\]
+for left-censored data, ensuring correctness without user intervention.
 
 The `fit` method returns a solver closure:
 `solver <- fit(dist); result <- solver(df, par)`. The result is a

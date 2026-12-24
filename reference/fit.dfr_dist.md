@@ -36,6 +36,11 @@ A solver function that accepts:
 
 - `...`: Additional arguments passed to likelihood functions
 
+- `lower`, `upper`: Bounds on the parameters, one for each or a single
+  value for all. Only `"L-BFGS-B"` can use bounds, so it replaces any
+  other method when a bound is given, with a warning if you chose that
+  other method
+
 ## Details
 
 The solver returns a `fisher_mle` object (from likelihood.model)
@@ -53,6 +58,25 @@ Use methods like [`coef()`](https://rdrr.io/r/stats/coef.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`confint()`](https://rdrr.io/r/stats/confint.html),
 [`summary()`](https://rdrr.io/r/base/summary.html) on the result.
+
+Each parameter is scaled by the size of its starting value, so a fit
+does not depend on the unit of time. The solver then checks how far the
+solution is from the maximum, as the length of the Newton step in
+standard errors. If it is more than 0.01, the search continues from
+there. The search also continues if `optim` ran out of iterations,
+unless `control` sets `maxit`. If the result is still more than 0.1
+standard errors from the maximum, `converged` is `FALSE` and a warning
+is given. The same happens if the score or the Hessian at the solution
+is not finite, because the distance is then unknown.
+
+For `SANN`, and where the information matrix is not positive definite,
+`converged` is what `optim` reported. It then does not show that the
+solution is a maximum.
+
+Parameters held at a bound are left out of the distance, so `converged`
+then refers to the maximum within the bounds. The usual standard errors
+and confidence intervals do not apply to a fit with a parameter at a
+bound.
 
 ## Examples
 

@@ -14,7 +14,7 @@ dfr_loglogistic(alpha = NULL, beta = NULL)
 
 - alpha:
 
-  Scale parameter. Median lifetime when beta \> 1.
+  Scale parameter, equal to the median lifetime.
 
 - beta:
 
@@ -37,7 +37,7 @@ The log-logistic distribution has:
 
 - Survival: \\S(t) = \frac{1}{1 + (t/\alpha)^\beta}\\
 
-- Median: \\\alpha\\ (when beta \> 1)
+- Median: \\\alpha\\
 
 ## Reliability Interpretation
 

@@ -52,7 +52,7 @@ left-censored observations, using a function-based likelihood interface.
   quantiles, sampling
 - **Likelihood model support**: Log-likelihood, score, Hessian for MLE
 - **Custom derivatives**: Supply analytical score and Hessian functions,
-  or let the package fall back to numerical differentiation via numDeriv
+  or let the package fall back to numerical differentiation
 - **Model diagnostics**: Residuals (Cox-Snell, Martingale) and Q-Q plots
 - **Censoring support**: Handle exact, right-censored, and left-censored
   survival data

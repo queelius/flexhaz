@@ -32,7 +32,8 @@ NAMESPACE is auto-generated - never edit manually.
 ## Dependencies
 
 **Required (Imports):** - `stats`, `numDeriv` - numerical methods -
-`algebraic.dist` - distribution interface generics -
+`algebraic.mle` (\>= 2.1.0) - `numerical_fim()` for the numerical
+Hessian - `algebraic.dist` - distribution interface generics -
 `likelihood.model` - likelihood model interface - `generics` - generic
 function infrastructure
 
@@ -47,7 +48,7 @@ The central abstraction in `R/dfr_dist.R`:
 
 ``` r
 
-dfr_dist(rate, par = NULL, eps = 0.01,
+dfr_dist(rate, par = NULL,
          ob_col = "t", delta_col = "delta",
          cum_haz_rate = NULL, score_fn = NULL,
          hess_fn = NULL)
@@ -55,7 +56,6 @@ dfr_dist(rate, par = NULL, eps = 0.01,
 
 - `rate`: Function computing hazard rate h(t, par, …)
 - `par`: Distribution parameters (can be NULL if unknown)
-- `eps`: Epsilon for numerical integration/sampling
 - `ob_col`, `delta_col`: Column names for survival data
 - `cum_haz_rate`: Optional analytical H(t, par) for performance
 - `score_fn`: Optional score function (gradient of log-likelihood)
@@ -108,9 +108,10 @@ This enables flexible parameter handling and late binding of parameters
 | [`surv()`](https://queelius.github.io/algebraic.dist/reference/surv.html) | S(t, par, …) | exp(-H(t)) |
 | [`cdf()`](https://queelius.github.io/algebraic.dist/reference/cdf.html) | F(t, par, …) | 1 - S(t) |
 | [`density()`](https://rdrr.io/r/stats/density.html) | f(t, par, …) | h(t) × S(t) |
-| [`inv_cdf()`](https://queelius.github.io/algebraic.dist/reference/inv_cdf.html) | t given F(t) | Uses [`uniroot()`](https://rdrr.io/r/stats/uniroot.html) |
+| [`inv_cdf()`](https://queelius.github.io/algebraic.dist/reference/inv_cdf.html) | t given F(t) | Solves H(t) = -log(1 - p) on log time |
+| [`mean()`](https://rdrr.io/r/base/mean.html), [`vcov()`](https://rdrr.io/r/stats/vcov.html) | Moments | Integrals of S(t) between quantiles; an error if infinite |
 | [`sampler()`](https://queelius.github.io/algebraic.dist/reference/sampler.html) | Generates samples | Inverse CDF sampling |
-| [`params()`](https://queelius.github.io/algebraic.dist/reference/params.html) | Resolved parameters | Handles NA/NULL defaults |
+| [`params()`](https://queelius.github.io/algebraic.dist/reference/params.html) | Stored parameters | `x$par`; takes no override |
 
 ### Likelihood Model Interface
 
@@ -121,7 +122,7 @@ likelihood.model package:
 |----|----|----|
 | [`loglik()`](https://queelius.github.io/likelihood.model/reference/loglik.html) | Log-likelihood function | `ll <- loglik(dist); ll(df, par)` |
 | [`score()`](https://queelius.github.io/likelihood.model/reference/score.html) | Score function (gradient) | `score_fn` → [`numDeriv::grad`](https://rdrr.io/pkg/numDeriv/man/grad.html) |
-| [`hess_loglik()`](https://queelius.github.io/likelihood.model/reference/hess_loglik.html) | Hessian of log-likelihood | `hess_fn` → [`numDeriv::hessian`](https://rdrr.io/pkg/numDeriv/man/hessian.html) |
+| [`hess_loglik()`](https://queelius.github.io/likelihood.model/reference/hess_loglik.html) | Hessian of log-likelihood | `hess_fn` → [`algebraic.mle::numerical_fim`](https://queelius.github.io/algebraic.mle/reference/numerical_fim.html) |
 | [`fit()`](https://generics.r-lib.org/reference/fit.html) | MLE solver | `solver <- fit(dist); result <- solver(df, par)` → `fisher_mle` |
 | [`assumptions()`](https://queelius.github.io/likelihood.model/reference/assumptions.html) | Model assumptions | Returns character vector of assumptions |
 
@@ -129,8 +130,9 @@ likelihood.model package:
 
 The package uses simple 2-tier fallbacks for derivatives:
 
-**Score:** `score_fn(df, par)` → `numDeriv::grad(loglik, par)`
-**Hessian:** `hess_fn(df, par)` → `numDeriv::hessian(loglik, par)`
+**Score:** `score_fn(df, par)` → `numDeriv::grad(loglik, par)`, steps
+relative to each parameter **Hessian:** `hess_fn(df, par)` →
+`-algebraic.mle::numerical_fim(loglik, par)`
 
 The user decides how to compute derivatives (hand-derive, use AD, etc.).
 The package just accepts functions or falls back to numerical methods.
@@ -168,11 +170,26 @@ log L_i = log(1 - exp(-H(t_i)))
 
 **Cumulative hazard** uses
 [`stats::integrate()`](https://rdrr.io/r/stats/integrate.html) with
-defaults: - subdivisions = 1000L, abs_tol = 1e-3 (overridable)
+defaults: - subdivisions = 1000L, abs.tol = 1e-3 (overridable) - piece
+by piece between powers of 4 and the requested times; a much narrower
+spike can still be missed, so supply `cum_haz_rate` for such hazards
+
+**Fitting** scales each parameter by its starting value, measures the
+distance to the maximum in standard errors, and restarts or warns if it
+stopped short. A score or Hessian that is not finite means
+`converged = FALSE`, as in `likelihood.model`. `lower` and `upper`
+switch the method to L-BFGS-B.
+
+**Infinite moments** are detected in `tail_index()` from the slope of
+H(t) against log(t) far in the tail, because
+[`integrate()`](https://rdrr.io/r/stats/integrate.html) misses some
+divergent integrals.
+
+**Covariates** passed through `...` are shared by all rows. The
+likelihood stops if the hazard returns more than one value for one time.
 
 **Sampling** uses inverse CDF method: 1. Generate u ~ Uniform(0, 1) 2.
-Return inv_cdf(u, par) via
-[`uniroot()`](https://rdrr.io/r/stats/uniroot.html)
+Return inv_cdf(u, par)
 
 ## Package Ecosystem Integration
 
@@ -282,7 +299,8 @@ Cox-Snell residuals should follow Exp(1) if model is correct.
 - `R/generic_functions.R`: Generic
   [`cum_haz()`](https://queelius.github.io/flexhaz/reference/cum_haz.md)
   declaration
-- `R/utils.R`: Helper `get_params()` for parameter resolution
+- `R/utils.R`: Helpers for parameter resolution and validation of
+  observations
 - `R/reexports.R`: Re-exports from likelihood.model and algebraic.dist
 - `tests/testthat/test-dfr_dist.R`: Core distribution tests
 - `tests/testthat/test-distributions.R`: Tests for helper constructors
@@ -298,8 +316,8 @@ Cox-Snell residuals should follow Exp(1) if model is correct.
 
 ## Common Pitfalls
 
-1.  **Parameter handling**: Always use `params(x, par)` to handle
-    NA/NULL correctly
+1.  **Parameter handling**: Use the internal `get_params(par, x$par)` to
+    handle NA/NULL correctly
 2.  **Integration warnings**: Cumulative hazard uses numerical
     integration - check for convergence
 3.  **Sampling efficiency**: Inverse CDF sampling uses uniroot - can be

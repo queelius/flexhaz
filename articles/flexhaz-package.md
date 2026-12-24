@@ -66,8 +66,8 @@ print(exp_dist)
 #> {
 #>     rep(par[[1]], length(t))
 #> }
-#> <bytecode: 0x556328ba0360>
-#> <environment: 0x556328ba65d0>
+#> <bytecode: 0x565231f33ab0>
+#> <environment: 0x565231f35d90>
 #> It has a survival function given by:
 #>     S(t|rate) = exp(-H(t,...))
 #> where H(t,...) is the cumulative hazard function.
@@ -148,7 +148,7 @@ exp_template <- dfr_exponential()
 solver <- fit(exp_template)
 result <- solver(df, par = c(0.1))  # Initial guess
 coef(result)
-#> [1] 0.07077333
+#> [1] 0.07077323
 
 # Compare to analytical MLE: lambda_hat = n / sum(t)
 n / sum(df$t)
@@ -202,7 +202,7 @@ df_censored <- data.frame(
 solver <- fit(dfr_exponential())
 result <- solver(df_censored, par = c(0.1))
 coef(result)
-#> [1] 0.02439454
+#> [1] 0.02439013
 ```
 
 The censored MLE properly accounts for the five units that survived past
@@ -260,7 +260,7 @@ dist$delta_col <- "status"
 solver <- fit(dist)
 result <- solver(clinical_data, par = c(0.1))
 coef(result)
-#> [1] 0.05
+#> [1] 0.05000048
 ```
 
 The estimate $`\hat\lambda = 0.05`$ equals $`3 / 60 = d / \sum t_i`$,
@@ -399,7 +399,7 @@ result <- solver(df,
 cat("Estimated parameters:\n")
 #> Estimated parameters:
 print(coef(result))
-#> [1] 0.4828059584 0.6478481588 0.0128496924 0.0003329348 1.7388288598
+#> [1] 0.487444201 0.623056709 0.003865509 0.001242714 1.345292541
 
 cat("\nTrue parameters:\n")
 #> 

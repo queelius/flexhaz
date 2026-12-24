@@ -147,7 +147,7 @@ result <- solver(test_data, par = c(0.05, 0.005))
 
 s <- score(linear_hazard_v3)
 s(test_data, par = coef(result))  # Should be ≈ (0, 0)
-#> [1] -0.01503346  0.38575589
+#> [1] -0.002023374 -0.039059161
 ```
 
 **Pros**: Exact gradient and Hessian; fastest optimization.
@@ -328,13 +328,13 @@ ll3 <- loglik(dist_v3)
 # Single evaluation timing (run multiple times for accuracy)
 system.time(for(i in 1:100) ll1(test_data, c(0.1)))
 #>    user  system elapsed 
-#>   3.146   0.012   3.158
+#>   1.787   0.019   1.806
 system.time(for(i in 1:100) ll2(test_data, c(0.1)))
 #>    user  system elapsed 
-#>   0.409   0.000   0.409
+#>    0.38    0.00    0.38
 system.time(for(i in 1:100) ll3(test_data, c(0.1)))
 #>    user  system elapsed 
-#>   0.439   0.000   0.439
+#>   0.399   0.000   0.400
 ```
 
 ## Real-World Example: Bathtub Curve

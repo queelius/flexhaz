@@ -71,6 +71,12 @@
 
   Log-likelihood method for `dfr_dist` objects
 
+- [`mean(`*`<dfr_dist>`*`)`](https://queelius.github.io/flexhaz/reference/mean.dfr_dist.md)
+  [`vcov(`*`<dfr_dist>`*`)`](https://queelius.github.io/flexhaz/reference/mean.dfr_dist.md)
+  :
+
+  Mean and variance of a `dfr_dist` object
+
 - [`params(`*`<dfr_dist>`*`)`](https://queelius.github.io/flexhaz/reference/params.dfr_dist.md)
   :
 
