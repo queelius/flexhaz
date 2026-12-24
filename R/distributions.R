@@ -75,11 +75,12 @@ dfr_exponential <- function(lambda = NULL) {
         },
         score_fn = function(df, par, ob_col = "t", delta_col = "delta", ...) {
             delta <- get_delta(df, delta_col)
-            c(sum(delta == 1) / par[[1]] - sum(df[[ob_col]]))
+            c(events_over(sum(delta == 1), par[[1]]) - sum(df[[ob_col]]))
         },
         hess_fn = function(df, par, ob_col = "t", delta_col = "delta", ...) {
             delta <- get_delta(df, delta_col)
-            matrix(-sum(delta == 1) / par[[1]]^2, nrow = 1, ncol = 1)
+            matrix(-events_over(sum(delta == 1), par[[1]]^2),
+                   nrow = 1, ncol = 1)
         },
         par = lambda
     )
@@ -142,9 +143,10 @@ dfr_exponential <- function(lambda = NULL) {
 #'
 #' # Fit to test data with right-censoring
 #' set.seed(123)
+#' lifetime <- rweibull(100, shape = 2.5, scale = 50000)
 #' test_data <- data.frame(
-#'   t = pmin(rweibull(100, shape = 2.5, scale = 50000), 30000),
-#'   delta = as.integer(rweibull(100, shape = 2.5, scale = 50000) <= 30000)
+#'   t = pmin(lifetime, 30000),
+#'   delta = as.integer(lifetime <= 30000)
 #' )
 #' solver <- fit(dfr_weibull())
 #' result <- solver(test_data, par = c(2, 40000))
@@ -173,8 +175,8 @@ dfr_weibull <- function(shape = NULL, scale = NULL) {
             t_ratio <- t / sigma
             log_t_ratio <- log(t_ratio)
 
-            dk <- n_events / k + sum(delta * log_t_ratio) -
-                sum(t_ratio^k * log_t_ratio)
+            dk <- n_events / k + sum(log_t_ratio[delta == 1]) -
+                sum(zero_at_zero(t, t_ratio^k * log_t_ratio))
             dsigma <- -n_events * k / sigma +
                 (k / sigma) * sum(t_ratio^k)
 
@@ -191,10 +193,11 @@ dfr_weibull <- function(shape = NULL, scale = NULL) {
             log_t_ratio <- log(t_ratio)
             t_ratio_k <- t_ratio^k
 
-            d2k <- -n_events / k^2 - sum(t_ratio_k * log_t_ratio^2)
+            d2k <- -n_events / k^2 -
+                sum(zero_at_zero(t, t_ratio_k * log_t_ratio^2))
             d2k_sigma <- -n_events / sigma +
                 (1 / sigma) * sum(t_ratio_k) +
-                (k / sigma) * sum(t_ratio_k * log_t_ratio)
+                (k / sigma) * sum(zero_at_zero(t, t_ratio_k * log_t_ratio))
             d2sigma <- n_events * k / sigma^2 -
                 k * (k + 1) / sigma^2 * sum(t_ratio_k)
 
@@ -276,7 +279,7 @@ dfr_gompertz <- function(a = NULL, b = NULL) {
             exp_bt <- exp(b * t)
             n_events <- sum(delta == 1)
 
-            da <- n_events / a - (1 / b) * sum(exp_bt - 1)
+            da <- events_over(n_events, a) - (1 / b) * sum(exp_bt - 1)
             db <- sum(delta * t) + (a / b^2) * sum(exp_bt - 1) -
                 (a / b) * sum(t * exp_bt)
 
@@ -298,7 +301,7 @@ dfr_gompertz <- function(a = NULL, b = NULL) {
 #' The log-logistic has a non-monotonic hazard that increases then decreases,
 #' useful for modeling processes with an initial risk that diminishes.
 #'
-#' @param alpha Scale parameter. Median lifetime when beta > 1.
+#' @param alpha Scale parameter, equal to the median lifetime.
 #' @param beta Shape parameter. Controls hazard shape:
 #'   beta <= 1: monotonically decreasing hazard
 #'   beta > 1: hazard increases to a peak then decreases
@@ -309,7 +312,7 @@ dfr_gompertz <- function(a = NULL, b = NULL) {
 #'   \item Hazard: \eqn{h(t) = \frac{(\beta/\alpha)(t/\alpha)^{\beta-1}}{1 + (t/\alpha)^\beta}}
 #'   \item Cumulative hazard: \eqn{H(t) = \log(1 + (t/\alpha)^\beta)}
 #'   \item Survival: \eqn{S(t) = \frac{1}{1 + (t/\alpha)^\beta}}
-#'   \item Median: \eqn{\alpha} (when beta > 1)
+#'   \item Median: \eqn{\alpha}
 #' }
 #'
 #' @section Reliability Interpretation:
@@ -367,8 +370,9 @@ dfr_loglogistic <- function(alpha = NULL, beta = NULL) {
             dalpha <- sum(-delta * beta / alpha) +
                 sum((1 + delta) * (beta / alpha) * term_alpha)
 
-            term_beta <- log_t_ratio * t_ratio_beta / (1 + t_ratio_beta)
-            dbeta <- sum(delta / beta) + sum(delta * log_t_ratio) -
+            term_beta <- zero_at_zero(
+                t, log_t_ratio * t_ratio_beta / (1 + t_ratio_beta))
+            dbeta <- sum(delta / beta) + sum(log_t_ratio[delta == 1]) -
                 sum((1 + delta) * term_beta)
 
             c(dalpha, dbeta)

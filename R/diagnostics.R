@@ -82,7 +82,7 @@ residuals.dfr_dist <- function(object, data, par = NULL,
     }
     t <- data[[object$ob_col]]
 
-    H_vals <- sapply(t, function(ti) H(ti, par, ...))
+    H_vals <- at_each_time(t, H, par, ...)
 
     if (type == "cox-snell") {
         return(H_vals)
@@ -270,8 +270,16 @@ kaplan_meier <- function(time, delta) {
 #'
 #' @details
 #' Cox-Snell residuals r_i = H(t_i) should follow an Exp(1) distribution
-#' if the model is correctly specified. Departure from the diagonal line
-#' in the Q-Q plot indicates model misspecification:
+#' if the model is correctly specified. When some units are right-censored, the
+#' residuals of the failures alone do not, because long lifetimes are the ones
+#' that are censored. The horizontal position of each failure is then the
+#' Nelson-Aalen cumulative hazard of all the residuals, which equals the
+#' expected Exp(1) quantile and takes the censored units into account.
+#' Left-censored units are left out, so with many of them the plot is only a
+#' rough guide.
+#'
+#' Departure from the diagonal line in the Q-Q plot indicates model
+#' misspecification:
 #'
 #' \itemize{
 #'   \item Points above the line: observations failed earlier than expected
@@ -296,15 +304,18 @@ kaplan_meier <- function(time, delta) {
 qqplot_residuals <- function(object, data, par = NULL, add_line = TRUE, ...) {
     cs_resid <- residuals(object, data, par = par, type = "cox-snell", ...)
 
-    if (object$delta_col %in% names(data)) {
-        uncensored_resid <- cs_resid[data[[object$delta_col]] == 1]
+    delta <- get_delta(data, object$delta_col)
+    if (any(delta == 0)) {
+        known <- delta != -1
+        failures <- kaplan_meier(cs_resid[known], delta[known])
+        theoretical <- failures$cumhaz
+        observed <- failures$time
     } else {
-        uncensored_resid <- cs_resid
+        observed <- sort(cs_resid[delta == 1])
+        theoretical <- qexp(ppoints(length(observed)))
     }
 
-    theoretical <- qexp(ppoints(length(uncensored_resid)))
-
-    qqplot(theoretical, sort(uncensored_resid),
+    qqplot(theoretical, observed,
            main = "Cox-Snell Residuals Q-Q Plot",
            xlab = "Theoretical Exp(1) Quantiles",
            ylab = "Sample Quantiles",

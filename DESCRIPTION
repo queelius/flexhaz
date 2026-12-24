@@ -1,14 +1,13 @@
 Package: flexhaz
 Title: Dynamic Failure Rate Distributions for Survival Analysis
-Version: 0.5.3
+Version: 0.6.0
 Authors@R:
     person("Alexander", "Towell", , "queelius@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-6443-9897"))
 Description: Flexible framework for specifying survival distributions through
     their hazard (failure rate) functions. Define arbitrary time-varying
     hazard functions to model complex failure patterns including bathtub
-    curves, proportional hazards with covariates, and other non-standard
-    hazard behaviors. Provides automatic computation of survival, CDF, PDF,
+    curves and other non-standard hazard behaviors. Provides automatic computation of survival, CDF, PDF,
     quantiles, and sampling. Implements the likelihood model interface for
     maximum likelihood estimation with right-censored and left-censored
     survival data.
@@ -24,8 +23,9 @@ Config/testthat/edition: 3
 Imports:
     stats,
     numDeriv,
-    algebraic.dist,
-    likelihood.model,
+    algebraic.dist (>= 1.1.0),
+    algebraic.mle (>= 2.1.0),
+    likelihood.model (>= 1.1.0),
     generics
 Depends:
     R (>= 3.5.0)

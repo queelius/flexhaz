@@ -23,7 +23,7 @@ The `flexhaz` package uses a simple 2-tier fallback for each:
 | Derivative | If provided | Otherwise |
 |-----------|-------------|-----------|
 | Score     | `score_fn(df, par, ...)` | [`numDeriv`](https://CRAN.R-project.org/package=numDeriv)`::grad()` |
-| Hessian   | `hess_fn(df, par, ...)`  | [`numDeriv`](https://CRAN.R-project.org/package=numDeriv)`::hessian()` |
+| Hessian   | `hess_fn(df, par, ...)`  | [`algebraic.mle`](https://CRAN.R-project.org/package=algebraic.mle)`::numerical_fim()` |
 
 **You decide how to compute derivatives.** Hand-derive them, use an AD library, or let the package fall back to numerical methods. The package accepts functions; it doesn't care how they were produced.
 
@@ -163,7 +163,7 @@ cat("Hessian (analytical):\n")
 print(round(H_full(df, par = test_par), 4))
 ```
 
-## Approach 3: Provide Score Only, Let [numDeriv](https://CRAN.R-project.org/package=numDeriv) Handle the Hessian
+## Approach 3: Provide Score Only, Compute the Hessian Numerically
 
 If deriving the Hessian is tedious but the score is straightforward, provide just `score_fn`:
 
@@ -196,7 +196,7 @@ weibull_score_only <- dfr_dist(
 
         c(dk, dsigma)
     }
-    # No hess_fn -> numDeriv::hessian fallback
+    # No hess_fn -> numerical Hessian
 )
 
 H_mixed <- hess_loglik(weibull_score_only)
@@ -252,8 +252,8 @@ cat("  SE(sigma) =", round(se[2], 4), "\n")
 |-------------|------------|-------|---------|
 | Exponential | `dfr_exponential()` | Analytical | Analytical |
 | Weibull | `dfr_weibull()` | Analytical | Analytical |
-| Gompertz | `dfr_gompertz()` | Analytical | [numDeriv](https://CRAN.R-project.org/package=numDeriv) |
-| Log-logistic | `dfr_loglogistic()` | Analytical | [numDeriv](https://CRAN.R-project.org/package=numDeriv) |
+| Gompertz | `dfr_gompertz()` | Analytical | Numerical |
+| Log-logistic | `dfr_loglogistic()` | Analytical | Numerical |
 
 For Gompertz and log-logistic, you can supply your own `hess_fn` if needed.
 

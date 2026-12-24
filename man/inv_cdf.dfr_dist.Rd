@@ -15,8 +15,15 @@
 A function that computes the quantile of the distribution.
 It accepts \code{p}, the probability at which to compute the quantile,
 \code{par}, the parameters of the distribution, and \code{...}, any additional
-arguments to pass into the constructed cdf.
+arguments to pass into the constructed cdf. A probability of 0 gives 0,
+and a probability outside \verb{[0, 1]} gives \code{NaN}. If the cumulative hazard
+levels off, so that some units never fail, quantiles that are never reached
+are \code{Inf}.
 }
 \description{
 Method for obtaining the quantile (inverse cdf) of an object.
+}
+\details{
+The quantile solves \code{H(t) = -log(1 - p)}. The search runs on the logarithm
+of time, so its accuracy does not depend on the unit of time.
 }

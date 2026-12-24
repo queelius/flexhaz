@@ -48,3 +48,60 @@ get_observations <- function(df, ob_col = "t", delta_col = "delta") {
     }
     list(t = t, delta = get_delta(df, delta_col))
 }
+
+# Hazard or cumulative hazard at each observation time. Observations are
+# evaluated one at a time because a user-supplied hazard need not be vectorized.
+# A covariate with one value per row would give several hazards for each time,
+# and adding those up would be a wrong likelihood.
+at_each_time <- function(t, f, par, ...) {
+    vapply(t, function(ti) {
+        value <- f(ti, par, ...)
+        if (length(value) != 1L) {
+            stop("the hazard returned ", length(value), " values for one ",
+                 "time. An additional argument such as a covariate must be a ",
+                 "single value shared by every row; covariates that differ ",
+                 "between rows are not supported", call. = FALSE)
+        }
+        as.numeric(value)
+    }, numeric(1L))
+}
+
+# Magnitude of each parameter, for steps and scales relative to its size.
+parameter_size <- function(par) {
+    size <- abs(as.numeric(par))
+    size[size == 0 | !is.finite(size)] <- 1
+    size
+}
+
+# One bound for each parameter.
+expand_bound <- function(bound, n) {
+    if (!is.numeric(bound) || anyNA(bound) || !length(bound) %in% c(1L, n)) {
+        stop("a bound must be a single number or one number for each parameter",
+             call. = FALSE)
+    }
+    rep_len(bound, n)
+}
+
+# Move parameters to the nearest point within the bounds. optim() divides the
+# bounds by the parameter scale, so a parameter at a bound can miss it by a
+# rounding error, and is put exactly on it here.
+within_bounds <- function(par, lower, upper) {
+    slack <- 1e-14 * abs(par)
+    at_lower <- which(par - lower <= slack)
+    at_upper <- which(upper - par <= slack)
+    par[at_lower] <- lower[at_lower]
+    par[at_upper] <- upper[at_upper]
+    par
+}
+
+# The part of a score or Hessian that n events contribute. Without events it is
+# 0, also where the rate x is 0.
+events_over <- function(n, x) {
+    if (n == 0) 0 else n / x
+}
+
+# Terms such as t^k * log(t) tend to 0 as t goes to 0, but evaluate to NaN there.
+zero_at_zero <- function(t, value) {
+    value[t == 0] <- 0
+    value
+}

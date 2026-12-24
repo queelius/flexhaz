@@ -7,7 +7,7 @@
 dfr_loglogistic(alpha = NULL, beta = NULL)
 }
 \arguments{
-\item{alpha}{Scale parameter. Median lifetime when beta > 1.}
+\item{alpha}{Scale parameter, equal to the median lifetime.}
 
 \item{beta}{Shape parameter. Controls hazard shape:
 beta <= 1: monotonically decreasing hazard
@@ -27,7 +27,7 @@ The log-logistic distribution has:
 \item Hazard: \eqn{h(t) = \frac{(\beta/\alpha)(t/\alpha)^{\beta-1}}{1 + (t/\alpha)^\beta}}
 \item Cumulative hazard: \eqn{H(t) = \log(1 + (t/\alpha)^\beta)}
 \item Survival: \eqn{S(t) = \frac{1}{1 + (t/\alpha)^\beta}}
-\item Median: \eqn{\alpha} (when beta > 1)
+\item Median: \eqn{\alpha}
 }
 }
 \section{Reliability Interpretation}{
